@@ -18,6 +18,8 @@ type Config struct {
 	CheckIntervalSec      int    `json:"check_interval_sec"`
 	UnpluggedThresholdSec int    `json:"unplugged_threshold_sec"`
 	HushDurationSec       int    `json:"hush_duration_sec"`
+	LowBatteryEnabled     bool   `json:"low_battery_enabled"`
+	LowBatteryPercent     int    `json:"low_battery_percent"`
 	SoundProfile          string `json:"sound_profile"`
 	CustomWAVPath         string `json:"custom_wav_path,omitempty"`
 	ForceVolume           bool   `json:"force_volume"`
@@ -32,7 +34,9 @@ func DefaultConfig() Config {
 		CheckIntervalSec:      5 * 60,  // 5 minutes
 		UnpluggedThresholdSec: 15 * 60, // 15 minutes
 		HushDurationSec:       10 * 60, // 10 minutes
-		SoundProfile:          SoundIOSRadar,
+		LowBatteryEnabled:     true,
+		LowBatteryPercent:     20,
+		SoundProfile:          SoundIOSAlarm,
 		ForceVolume:           true,
 		AlarmVolumePercent:    100,
 		RestoreVolume:         true,
@@ -60,10 +64,17 @@ func (c *Config) Normalize() {
 		c.HushDurationSec = 24 * 3600
 	}
 
+	if c.LowBatteryPercent < 1 {
+		c.LowBatteryPercent = 1
+	}
+	if c.LowBatteryPercent > 99 {
+		c.LowBatteryPercent = 99
+	}
+
 	switch c.SoundProfile {
-	case SoundIOSRadar, SoundIOSAlarm, SoundAndroidCesium, SoundCustomWAV:
+	case SoundIOSAlarm, SoundIOSRadar, SoundAndroidCesium, SoundCustomWAV:
 	default:
-		c.SoundProfile = SoundIOSRadar
+		c.SoundProfile = SoundIOSAlarm
 	}
 
 	if c.AlarmVolumePercent < 1 {

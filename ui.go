@@ -39,12 +39,14 @@ const (
 	idBtnHushNow     = 2004
 	idBtnTestToggle  = 2005
 
-	idEditCheckMin  = 2010
-	idEditCheckSec  = 2011
-	idEditThreshMin = 2012
-	idEditThreshSec = 2013
-	idEditHushMin   = 2014
-	idEditHushSec   = 2015
+	idEditCheckMin   = 2010
+	idEditCheckSec   = 2011
+	idEditThreshMin  = 2012
+	idEditThreshSec  = 2013
+	idEditHushMin    = 2014
+	idEditHushSec    = 2015
+	idChkLowBattery  = 2016
+	idEditLowBatPct  = 2017
 
 	idComboProfile  = 2020
 	idEditCustomWAV = 2025
@@ -72,8 +74,8 @@ var soundProfiles = []struct {
 	ID    string
 	Label string
 }{
+	{SoundIOSAlarm, "iOS Classic Alarm (Default)"},
 	{SoundIOSRadar, "iOS Default Alarm (Radar)"},
-	{SoundIOSAlarm, "iOS Classic Alarm"},
 	{SoundAndroidCesium, "Android Default Alarm (Cesium)"},
 	{SoundCustomWAV, "Custom .wav Audio File"},
 }
@@ -190,7 +192,7 @@ func (a *App) Run(openSettingsOnStart bool) error {
 	_ = SaveConfig(a.engine.Config())
 
 	a.addTrayIcon()
-	a.schedulePollTimer()
+	a.applyEffects(a.engine.Evaluate(ReadPowerStatus(), AwakeNow()))
 
 	if openSettingsOnStart {
 		a.showSettingsWindow()
@@ -662,8 +664,14 @@ func (a *App) refreshAlarmPopupText() {
 	pw := a.engine.Power()
 	el := a.engine.UnpluggedElapsed(now)
 
-	detail := fmt.Sprintf("Laptop has been unplugged for %s (%s).\r\nPlug in your charger immediately to stop & reset the alarm.",
-		FormatDurationShort(el), pw.Summary())
+	var detail string
+	if cfg.LowBatteryEnabled && pw.BatteryPercent >= 0 && pw.BatteryPercent <= cfg.LowBatteryPercent {
+		detail = fmt.Sprintf("Battery dropped to %d%% (<= %d%%) while unplugged (%s)!\r\nPlug in your charger immediately to stop & reset the alarm.",
+			pw.BatteryPercent, cfg.LowBatteryPercent, FormatDurationShort(el))
+	} else {
+		detail = fmt.Sprintf("Laptop has been unplugged for %s (%s).\r\nPlug in your charger immediately to stop & reset the alarm.",
+			FormatDurationShort(el), pw.Summary())
+	}
 	setText(a.ctl[idPopupDetails], detail)
 	setText(a.ctl[idPopupHush], fmt.Sprintf("Hush / Snooze (%s)", FormatDurationShort(time.Duration(cfg.HushDurationSec)*time.Second)))
 }
@@ -718,7 +726,7 @@ func (a *App) createChild(className, text string, style, exStyle uintptr, x, y, 
 
 func (a *App) createSettingsWindow() {
 	w := a.sc(520)
-	h := a.sc(570)
+	h := a.sc(602)
 	sw, _, _ := procGetSystemMetrics.Call(smCxScreen)
 	sh, _, _ := procGetSystemMetrics.Call(smCyScreen)
 	x := (int(sw) - w) / 2
@@ -740,7 +748,7 @@ func (a *App) createSettingsWindow() {
 	procSendMessageW.Call(hwnd, wmSetIcon, iconSmall, a.icons.Green)
 
 	// Section 1: Live Status & Quick Controls
-	a.createChild("BUTTON", "Live Status & Quick Controls", wsVisible|bsGroupBox, 0, 14, 10, 476, 114, hwnd, 0, a.fontBold)
+	a.createChild("BUTTON", "Live Status && Quick Controls", wsVisible|bsGroupBox, 0, 14, 10, 476, 114, hwnd, 0, a.fontBold)
 	a.ctl[idLblStatus] = a.createChild("STATIC", "", wsVisible|ssLeft, 0, 26, 32, 452, 42, hwnd, idLblStatus, a.fontNormal)
 
 	a.ctl[idBtnArmToggle] = a.createChild("BUTTON", "Disarm", wsVisible|wsTabStop|bsPushButton, 0, 26, 82, 100, 30, hwnd, idBtnArmToggle, a.fontNormal)
@@ -748,8 +756,8 @@ func (a *App) createSettingsWindow() {
 	a.ctl[idBtnHushNow] = a.createChild("BUTTON", "Hush Now", wsVisible|wsTabStop|bsPushButton, 0, 284, 82, 86, 30, hwnd, idBtnHushNow, a.fontNormal)
 	a.ctl[idBtnTestToggle] = a.createChild("BUTTON", "Test Alarm", wsVisible|wsTabStop|bsPushButton, 0, 378, 82, 100, 30, hwnd, idBtnTestToggle, a.fontNormal)
 
-	// Section 2: Timing & Countdown Settings (Awake time only)
-	a.createChild("BUTTON", "Timing & Countdowns (Counts Awake Time Only)", wsVisible|bsGroupBox, 0, 14, 132, 476, 122, hwnd, 0, a.fontBold)
+	// Section 2: Timing, Countdowns & Low Battery Trigger
+	a.createChild("BUTTON", "Timing && Triggers (Counts Awake Time Only)", wsVisible|bsGroupBox, 0, 14, 132, 476, 154, hwnd, 0, a.fontBold)
 
 	a.createChild("STATIC", "Check power status every:", wsVisible|ssLeft, 0, 28, 158, 220, 20, hwnd, 0, a.fontNormal)
 	a.ctl[idEditCheckMin] = a.createChild("EDIT", "5", wsVisible|wsTabStop|wsBorder|esNumber|esRight, wsExClientEdge, 260, 155, 58, 24, hwnd, idEditCheckMin, a.fontNormal)
@@ -769,35 +777,39 @@ func (a *App) createSettingsWindow() {
 	a.ctl[idEditHushSec] = a.createChild("EDIT", "0", wsVisible|wsTabStop|wsBorder|esNumber|esRight, wsExClientEdge, 360, 215, 58, 24, hwnd, idEditHushSec, a.fontNormal)
 	a.createChild("STATIC", "sec", wsVisible|ssLeft, 0, 424, 218, 30, 20, hwnd, 0, a.fontNormal)
 
-	// Section 3: Alarm Sound
-	a.createChild("BUTTON", "Alarm Sound (Phone Alarms + Custom WAV)", wsVisible|bsGroupBox, 0, 14, 262, 476, 98, hwnd, 0, a.fontBold)
+	a.ctl[idChkLowBattery] = a.createChild("BUTTON", "Also trigger if unplugged && battery <=", wsVisible|wsTabStop|bsAutoCheckBox, 0, 28, 250, 252, 22, hwnd, idChkLowBattery, a.fontNormal)
+	a.ctl[idEditLowBatPct] = a.createChild("EDIT", "20", wsVisible|wsTabStop|wsBorder|esNumber|esRight, wsExClientEdge, 288, 248, 52, 24, hwnd, idEditLowBatPct, a.fontNormal)
+	a.createChild("STATIC", "%", wsVisible|ssLeft, 0, 346, 251, 20, 20, hwnd, 0, a.fontNormal)
 
-	a.createChild("STATIC", "Alarm sound:", wsVisible|ssLeft, 0, 28, 289, 100, 20, hwnd, 0, a.fontNormal)
-	combo := a.createChild("COMBOBOX", "", wsVisible|wsTabStop|cbsDropDownList, 0, 136, 285, 336, 160, hwnd, idComboProfile, a.fontNormal)
+	// Section 3: Alarm Sound
+	a.createChild("BUTTON", "Alarm Sound (Phone Alarms + Custom WAV)", wsVisible|bsGroupBox, 0, 14, 294, 476, 98, hwnd, 0, a.fontBold)
+
+	a.createChild("STATIC", "Alarm sound:", wsVisible|ssLeft, 0, 28, 321, 100, 20, hwnd, 0, a.fontNormal)
+	combo := a.createChild("COMBOBOX", "", wsVisible|wsTabStop|cbsDropDownList, 0, 136, 317, 336, 160, hwnd, idComboProfile, a.fontNormal)
 	for _, p := range soundProfiles {
 		procSendMessageW.Call(combo, cbAddString, 0, uintptr(unsafe.Pointer(utf16Ptr(p.Label))))
 	}
 	a.ctl[idComboProfile] = combo
 
-	a.createChild("STATIC", "Custom .wav:", wsVisible|ssLeft, 0, 28, 323, 100, 20, hwnd, 0, a.fontNormal)
-	a.ctl[idEditCustomWAV] = a.createChild("EDIT", "", wsVisible|wsTabStop|wsBorder, wsExClientEdge, 136, 320, 250, 24, hwnd, idEditCustomWAV, a.fontNormal)
-	a.ctl[idBtnBrowseWAV] = a.createChild("BUTTON", "Browse...", wsVisible|wsTabStop|bsPushButton, 0, 394, 319, 78, 26, hwnd, idBtnBrowseWAV, a.fontNormal)
+	a.createChild("STATIC", "Custom .wav:", wsVisible|ssLeft, 0, 28, 355, 100, 20, hwnd, 0, a.fontNormal)
+	a.ctl[idEditCustomWAV] = a.createChild("EDIT", "", wsVisible|wsTabStop|wsBorder, wsExClientEdge, 136, 352, 250, 24, hwnd, idEditCustomWAV, a.fontNormal)
+	a.ctl[idBtnBrowseWAV] = a.createChild("BUTTON", "Browse...", wsVisible|wsTabStop|bsPushButton, 0, 394, 351, 78, 26, hwnd, idBtnBrowseWAV, a.fontNormal)
 
 	// Section 4: Volume & Startup
-	a.createChild("BUTTON", "Volume Override & Startup", wsVisible|bsGroupBox, 0, 14, 368, 476, 112, hwnd, 0, a.fontBold)
+	a.createChild("BUTTON", "Volume Override && Startup", wsVisible|bsGroupBox, 0, 14, 400, 476, 112, hwnd, 0, a.fontBold)
 
-	a.ctl[idChkForceVol] = a.createChild("BUTTON", "Auto-unmute and force volume to:", wsVisible|wsTabStop|bsAutoCheckBox, 0, 28, 392, 238, 22, hwnd, idChkForceVol, a.fontNormal)
-	a.ctl[idEditVolPct] = a.createChild("EDIT", "100", wsVisible|wsTabStop|wsBorder|esNumber|esRight, wsExClientEdge, 272, 390, 56, 24, hwnd, idEditVolPct, a.fontNormal)
-	a.createChild("STATIC", "%", wsVisible|ssLeft, 0, 334, 393, 20, 20, hwnd, 0, a.fontNormal)
+	a.ctl[idChkForceVol] = a.createChild("BUTTON", "Auto-unmute and force volume to:", wsVisible|wsTabStop|bsAutoCheckBox, 0, 28, 424, 238, 22, hwnd, idChkForceVol, a.fontNormal)
+	a.ctl[idEditVolPct] = a.createChild("EDIT", "100", wsVisible|wsTabStop|wsBorder|esNumber|esRight, wsExClientEdge, 272, 422, 56, 24, hwnd, idEditVolPct, a.fontNormal)
+	a.createChild("STATIC", "%", wsVisible|ssLeft, 0, 334, 425, 20, 20, hwnd, 0, a.fontNormal)
 
-	a.ctl[idChkRestoreVol] = a.createChild("BUTTON", "Restore previous volume & mute state after alarm stops", wsVisible|wsTabStop|bsAutoCheckBox, 0, 28, 420, 430, 22, hwnd, idChkRestoreVol, a.fontNormal)
-	a.ctl[idChkStartBoot] = a.createChild("BUTTON", "Start automatically on Windows boot", wsVisible|wsTabStop|bsAutoCheckBox, 0, 28, 446, 236, 22, hwnd, idChkStartBoot, a.fontNormal)
-	a.ctl[idChkArmed] = a.createChild("BUTTON", "Armed (enable monitoring)", wsVisible|wsTabStop|bsAutoCheckBox, 0, 272, 446, 200, 22, hwnd, idChkArmed, a.fontNormal)
+	a.ctl[idChkRestoreVol] = a.createChild("BUTTON", "Restore previous volume && mute state after alarm stops", wsVisible|wsTabStop|bsAutoCheckBox, 0, 28, 452, 430, 22, hwnd, idChkRestoreVol, a.fontNormal)
+	a.ctl[idChkStartBoot] = a.createChild("BUTTON", "Start automatically on Windows boot", wsVisible|wsTabStop|bsAutoCheckBox, 0, 28, 478, 236, 22, hwnd, idChkStartBoot, a.fontNormal)
+	a.ctl[idChkArmed] = a.createChild("BUTTON", "Armed (enable monitoring)", wsVisible|wsTabStop|bsAutoCheckBox, 0, 272, 478, 200, 22, hwnd, idChkArmed, a.fontNormal)
 
 	// Footer Buttons
-	a.ctl[idBtnResetDef] = a.createChild("BUTTON", "Reset Defaults", wsVisible|wsTabStop|bsPushButton, 0, 14, 490, 118, 32, hwnd, idBtnResetDef, a.fontNormal)
-	a.ctl[idBtnApply] = a.createChild("BUTTON", "Apply", wsVisible|wsTabStop|bsPushButton, 0, 274, 490, 98, 32, hwnd, idBtnApply, a.fontNormal)
-	a.ctl[idBtnSaveClose] = a.createChild("BUTTON", "Save && Close", wsVisible|wsTabStop|bsDefPushButton, 0, 380, 490, 110, 32, hwnd, idBtnSaveClose, a.fontBold)
+	a.ctl[idBtnResetDef] = a.createChild("BUTTON", "Reset Defaults", wsVisible|wsTabStop|bsPushButton, 0, 14, 522, 118, 32, hwnd, idBtnResetDef, a.fontNormal)
+	a.ctl[idBtnApply] = a.createChild("BUTTON", "Apply", wsVisible|wsTabStop|bsPushButton, 0, 274, 522, 98, 32, hwnd, idBtnApply, a.fontNormal)
+	a.ctl[idBtnSaveClose] = a.createChild("BUTTON", "Save && Close", wsVisible|wsTabStop|bsDefPushButton, 0, 380, 522, 110, 32, hwnd, idBtnSaveClose, a.fontBold)
 }
 
 func (a *App) loadConfigIntoSettingsUI(cfg Config) {
@@ -810,6 +822,8 @@ func (a *App) loadConfigIntoSettingsUI(cfg Config) {
 	setText(a.ctl[idEditThreshSec], strconv.Itoa(cfg.UnpluggedThresholdSec%60))
 	setText(a.ctl[idEditHushMin], strconv.Itoa(cfg.HushDurationSec/60))
 	setText(a.ctl[idEditHushSec], strconv.Itoa(cfg.HushDurationSec%60))
+	setCheck(a.ctl[idChkLowBattery], cfg.LowBatteryEnabled)
+	setText(a.ctl[idEditLowBatPct], strconv.Itoa(cfg.LowBatteryPercent))
 
 	selIdx := 0
 	for i, p := range soundProfiles {
@@ -846,6 +860,8 @@ func (a *App) readConfigFromSettingsUI() Config {
 	cfg.CheckIntervalSec = parseNonNegInt(a.ctl[idEditCheckMin], 5)*60 + parseNonNegInt(a.ctl[idEditCheckSec], 0)
 	cfg.UnpluggedThresholdSec = parseNonNegInt(a.ctl[idEditThreshMin], 15)*60 + parseNonNegInt(a.ctl[idEditThreshSec], 0)
 	cfg.HushDurationSec = parseNonNegInt(a.ctl[idEditHushMin], 10)*60 + parseNonNegInt(a.ctl[idEditHushSec], 0)
+	cfg.LowBatteryEnabled = isChecked(a.ctl[idChkLowBattery])
+	cfg.LowBatteryPercent = parseNonNegInt(a.ctl[idEditLowBatPct], 20)
 
 	sel, _, _ := procSendMessageW.Call(a.ctl[idComboProfile], cbGetCurSel, 0, 0)
 	idx := int(int32(sel))

@@ -12,7 +12,7 @@ Built in **pure Go + native Win32 API** (zero CGO, zero external dependencies, s
 * **Fire-Alarm State Machine:**
   * **Standby (Green):** Checks power status on your configured interval (default every `5 min`) via Win32 `GetSystemPowerStatus` (zero PowerShell/WMI overhead) and listens to `WM_POWERBROADCAST` for instant plug-in detection.
   * **Unplugged Countdown (Amber):** Tracks **awake unplugged time only** (using `QueryUnbiasedInterruptTime`, so sleep/hibernation time is excluded).
-  * **ALARM ACTIVE (Flashing Red):** Once unplugged past your threshold (default `15 min`), auto-unmutes and cranks master volume up (default `100%`), loops an unmistakable synthesized **NFPA 72 Temporal-Three (T3)** fire alarm / failing-system sound, and pops up an always-on-top alert window.
+  * **ALARM ACTIVE (Flashing Red):** Triggers when unplugged past your threshold (default `15 min`) **OR** immediately when unplugged and battery drops to `<= 20%` (customizable). Auto-unmutes, cranks volume up (default `100%`), loops the alarm, and pops up an always-on-top alert window.
   * **Hush / Snooze (Orange):** Temporarily silences the alarm (default `10 min`) and restores your volume. If still unplugged when Hush expires, it re-alarms.
   * **Pause Until Plugged In / Travel Mode (Blue):** Taking your laptop somewhere on battery? Pause the alarm for the whole unplugged trip—it **automatically re-arms itself** the moment you plug your charger back in.
   * **Auto-Reset:** Plugging in your charger immediately stops the alarm, closes the alert popup, restores your previous volume & mute state, and resets the timer.

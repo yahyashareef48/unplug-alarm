@@ -54,8 +54,8 @@ func isValidWAV(data []byte) bool {
 func GetAlarmWAV(cfg Config) []byte {
 	cfg.Normalize()
 	switch cfg.SoundProfile {
-	case SoundIOSAlarm:
-		return wavIOSAlarm
+	case SoundIOSRadar:
+		return wavIOSRadar
 	case SoundAndroidCesium:
 		return wavAndroidCesium
 	case SoundCustomWAV:
@@ -64,9 +64,9 @@ func GetAlarmWAV(cfg Config) []byte {
 				return data
 			}
 		}
-		return wavIOSRadar
+		return wavIOSAlarm
 	default:
-		return wavIOSRadar
+		return wavIOSAlarm
 	}
 }
 

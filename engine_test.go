@@ -119,6 +119,45 @@ func TestPauseUntilPluggedProactiveAndReactive(t *testing.T) {
 	}
 }
 
+func TestLowBatteryTrigger(t *testing.T) {
+	cfg := DefaultConfig()
+	cfg.UnpluggedThresholdSec = 900
+	cfg.LowBatteryEnabled = true
+	cfg.LowBatteryPercent = 20
+
+	acLow := PowerStatus{OnAC: true, BatteryPercent: 15, Valid: true}
+	bat25 := PowerStatus{OnAC: false, BatteryPercent: 25, Valid: true}
+	bat20 := PowerStatus{OnAC: false, BatteryPercent: 20, Valid: true}
+	bat18 := PowerStatus{OnAC: false, BatteryPercent: 18, Valid: true}
+
+	t0 := 2 * time.Minute
+	e := NewMonitorEngine(cfg, acLow, t0)
+	// Plugged in at 15% must NOT trigger alarm.
+	eff := e.Evaluate(acLow, t0+10*time.Second)
+	if e.State() != StateArmedPlugged || eff.StartAlarm {
+		t.Fatalf("plugged in at 15%% should not alarm, got %v", e.State())
+	}
+
+	// Unplugged at 25% -> countdown only.
+	eff = e.Evaluate(bat25, t0+20*time.Second)
+	if e.State() != StateUnpluggedCountdown || eff.StartAlarm {
+		t.Fatalf("unplugged at 25%% should only count down, got %v", e.State())
+	}
+
+	// Drops to 20% -> immediate alarm even before 15m elapsed!
+	eff = e.Evaluate(bat20, t0+30*time.Second)
+	if e.State() != StateAlarming || !eff.StartAlarm {
+		t.Fatalf("expected immediate alarm at 20%%, got state=%v start=%v", e.State(), eff.StartAlarm)
+	}
+
+	// Travel mode still silences low battery until plugged back in.
+	e.PauseUntilPlugged(t0 + 40*time.Second)
+	eff = e.Evaluate(bat18, t0+50*time.Second)
+	if e.State() != StatePausedUntilPlugged || eff.StartAlarm {
+		t.Fatalf("expected paused in travel mode, got state=%v start=%v", e.State(), eff.StartAlarm)
+	}
+}
+
 func TestEmbeddedAlarmWAVs(t *testing.T) {
 	for _, profile := range []string{SoundIOSRadar, SoundIOSAlarm, SoundAndroidCesium} {
 		cfg := DefaultConfig()

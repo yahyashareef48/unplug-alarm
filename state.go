@@ -223,7 +223,8 @@ func (e *MonitorEngine) Evaluate(power PowerStatus, nowAwake time.Duration) Stat
 	default: // StateArmedPlugged or StateUnpluggedCountdown
 		elapsed := e.UnpluggedElapsed(nowAwake)
 		threshold := time.Duration(e.cfg.UnpluggedThresholdSec) * time.Second
-		if elapsed >= threshold {
+		lowBatteryHit := e.cfg.LowBatteryEnabled && power.BatteryPercent >= 0 && power.BatteryPercent <= e.cfg.LowBatteryPercent
+		if elapsed >= threshold || lowBatteryHit {
 			e.state = StateAlarming
 			eff.StartAlarm = true
 		} else {
@@ -292,15 +293,20 @@ func (e *MonitorEngine) SetArmed(armed bool, power PowerStatus, nowAwake time.Du
 		return eff
 	}
 
-	// Re-arming: reset fresh countdown from now if unplugged.
+	// Re-arming: reset fresh countdown from now if unplugged, or trigger immediately if battery is already low.
 	e.hushUntil = 0
 	if power.OnAC {
 		e.state = StateArmedPlugged
 		e.hasUnpluggedAt = false
 	} else {
-		e.state = StateUnpluggedCountdown
 		e.unpluggedSince = nowAwake
 		e.hasUnpluggedAt = true
+		if e.cfg.LowBatteryEnabled && power.BatteryPercent >= 0 && power.BatteryPercent <= e.cfg.LowBatteryPercent {
+			e.state = StateAlarming
+			eff.StartAlarm = true
+		} else {
+			e.state = StateUnpluggedCountdown
+		}
 	}
 	eff.StateChanged = prev != e.state
 	e.scheduleNextCheck(nowAwake)
