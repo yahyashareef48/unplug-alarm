@@ -192,6 +192,40 @@ func TestPowerAndAudioHardwareAccess(t *testing.T) {
 	if err := RestoreVolumeSnapshot(snap); err != nil {
 		t.Fatalf("RestoreVolumeSnapshot failed: %v", err)
 	}
+
+	// Verify built-in speaker resolution + targeted endpoint volume capture/restore.
+	devID, devName := ResolveAudioOutput(AudioOutputBuiltin)
+	t.Logf("Resolved built-in speaker: id=%d name=%q", devID, devName)
+	if devName != "" {
+		spSnap, err := CaptureVolumeForDevice(devName)
+		if err != nil {
+			t.Fatalf("CaptureVolumeForDevice(%q) failed: %v", devName, err)
+		}
+		t.Logf("Built-in speaker volume snapshot: endpoint=%q pct=%d%% muted=%v", spSnap.TargetName, spSnap.Percent, spSnap.Muted)
+		if err := RestoreVolumeSnapshot(spSnap); err != nil {
+			t.Fatalf("RestoreVolumeSnapshot(builtin) failed: %v", err)
+		}
+	}
+}
+
+func TestBuiltinSpeakerScoring(t *testing.T) {
+	realtek := ScoreBuiltinSpeaker("Speakers (Realtek(R) Audio)")
+	headphones := ScoreBuiltinSpeaker("Headphones (BLAUPUNKT BH)")
+	steamMic := ScoreBuiltinSpeaker("Speakers (Steam Streaming Micro")
+	steamSpk := ScoreBuiltinSpeaker("Speakers (Steam Streaming Speak")
+
+	if realtek <= 0 {
+		t.Fatalf("expected positive score for Realtek speakers, got %d", realtek)
+	}
+	if headphones >= 0 {
+		t.Fatalf("expected negative score for headphones, got %d", headphones)
+	}
+	if steamMic >= 0 || steamSpk >= 0 {
+		t.Fatalf("expected negative scores for Steam virtual speakers, got mic=%d spk=%d", steamMic, steamSpk)
+	}
+	if realtek <= headphones || realtek <= steamSpk {
+		t.Fatalf("Realtek speakers must outrank headphones and virtual speakers")
+	}
 }
 
 func TestIconAndTrayCreation(t *testing.T) {

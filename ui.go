@@ -49,6 +49,7 @@ const (
 	idEditLowBatPct  = 2017
 
 	idComboProfile  = 2020
+	idComboAudioOut = 2021
 	idEditCustomWAV = 2025
 	idBtnBrowseWAV  = 2026
 
@@ -106,8 +107,9 @@ type App struct {
 	savedVol       VolumeSnapshot
 	hasSavedVol    bool
 
-	// Settings window control handles
-	ctl map[int]uintptr
+	// Settings window control handles & live audio output options
+	ctl          map[int]uintptr
+	audioChoices []string
 }
 
 var globalApp *App
@@ -377,13 +379,14 @@ func (a *App) startAlarm() {
 	a.stopTestSound()
 	cfg := a.engine.Config()
 	if cfg.ForceVolume {
+		_, targetEndpoint := ResolveAudioOutput(cfg.AudioOutput)
 		if !a.hasSavedVol {
-			if snap, err := CaptureVolume(); err == nil && snap.Valid {
+			if snap, err := CaptureVolumeForDevice(targetEndpoint); err == nil && snap.Valid {
 				a.savedVol = snap
 				a.hasSavedVol = true
 			}
 		}
-		_ = ForceAlarmVolume(cfg.AlarmVolumePercent)
+		_ = ForceAlarmVolumeForDevice(targetEndpoint, cfg.AlarmVolumePercent)
 	}
 	a.audio.StartLoop(cfg)
 	a.flashToggle = false
@@ -420,13 +423,14 @@ func (a *App) startTestSound(cfg Config) {
 		return
 	}
 	if cfg.ForceVolume {
+		_, targetEndpoint := ResolveAudioOutput(cfg.AudioOutput)
 		if !a.hasSavedVol {
-			if snap, err := CaptureVolume(); err == nil && snap.Valid {
+			if snap, err := CaptureVolumeForDevice(targetEndpoint); err == nil && snap.Valid {
 				a.savedVol = snap
 				a.hasSavedVol = true
 			}
 		}
-		_ = ForceAlarmVolume(cfg.AlarmVolumePercent)
+		_ = ForceAlarmVolumeForDevice(targetEndpoint, cfg.AlarmVolumePercent)
 	}
 	a.testingSound = true
 	durMs := a.audio.PlayOnce(cfg)
@@ -726,7 +730,7 @@ func (a *App) createChild(className, text string, style, exStyle uintptr, x, y, 
 
 func (a *App) createSettingsWindow() {
 	w := a.sc(520)
-	h := a.sc(602)
+	h := a.sc(638)
 	sw, _, _ := procGetSystemMetrics.Call(smCxScreen)
 	sh, _, _ := procGetSystemMetrics.Call(smCyScreen)
 	x := (int(sw) - w) / 2
@@ -781,8 +785,8 @@ func (a *App) createSettingsWindow() {
 	a.ctl[idEditLowBatPct] = a.createChild("EDIT", "20", wsVisible|wsTabStop|wsBorder|esNumber|esRight, wsExClientEdge, 288, 248, 52, 24, hwnd, idEditLowBatPct, a.fontNormal)
 	a.createChild("STATIC", "%", wsVisible|ssLeft, 0, 346, 251, 20, 20, hwnd, 0, a.fontNormal)
 
-	// Section 3: Alarm Sound
-	a.createChild("BUTTON", "Alarm Sound (Phone Alarms + Custom WAV)", wsVisible|bsGroupBox, 0, 14, 294, 476, 98, hwnd, 0, a.fontBold)
+	// Section 3: Alarm Sound & Audio Output
+	a.createChild("BUTTON", "Alarm Sound && Speaker Output", wsVisible|bsGroupBox, 0, 14, 294, 476, 132, hwnd, 0, a.fontBold)
 
 	a.createChild("STATIC", "Alarm sound:", wsVisible|ssLeft, 0, 28, 321, 100, 20, hwnd, 0, a.fontNormal)
 	combo := a.createChild("COMBOBOX", "", wsVisible|wsTabStop|cbsDropDownList, 0, 136, 317, 336, 160, hwnd, idComboProfile, a.fontNormal)
@@ -791,25 +795,28 @@ func (a *App) createSettingsWindow() {
 	}
 	a.ctl[idComboProfile] = combo
 
-	a.createChild("STATIC", "Custom .wav:", wsVisible|ssLeft, 0, 28, 355, 100, 20, hwnd, 0, a.fontNormal)
-	a.ctl[idEditCustomWAV] = a.createChild("EDIT", "", wsVisible|wsTabStop|wsBorder, wsExClientEdge, 136, 352, 250, 24, hwnd, idEditCustomWAV, a.fontNormal)
-	a.ctl[idBtnBrowseWAV] = a.createChild("BUTTON", "Browse...", wsVisible|wsTabStop|bsPushButton, 0, 394, 351, 78, 26, hwnd, idBtnBrowseWAV, a.fontNormal)
+	a.createChild("STATIC", "Audio output:", wsVisible|ssLeft, 0, 28, 355, 100, 20, hwnd, 0, a.fontNormal)
+	a.ctl[idComboAudioOut] = a.createChild("COMBOBOX", "", wsVisible|wsTabStop|cbsDropDownList, 0, 136, 351, 336, 200, hwnd, idComboAudioOut, a.fontNormal)
+
+	a.createChild("STATIC", "Custom .wav:", wsVisible|ssLeft, 0, 28, 389, 100, 20, hwnd, 0, a.fontNormal)
+	a.ctl[idEditCustomWAV] = a.createChild("EDIT", "", wsVisible|wsTabStop|wsBorder, wsExClientEdge, 136, 386, 250, 24, hwnd, idEditCustomWAV, a.fontNormal)
+	a.ctl[idBtnBrowseWAV] = a.createChild("BUTTON", "Browse...", wsVisible|wsTabStop|bsPushButton, 0, 394, 385, 78, 26, hwnd, idBtnBrowseWAV, a.fontNormal)
 
 	// Section 4: Volume & Startup
-	a.createChild("BUTTON", "Volume Override && Startup", wsVisible|bsGroupBox, 0, 14, 400, 476, 112, hwnd, 0, a.fontBold)
+	a.createChild("BUTTON", "Volume Override && Startup", wsVisible|bsGroupBox, 0, 14, 434, 476, 112, hwnd, 0, a.fontBold)
 
-	a.ctl[idChkForceVol] = a.createChild("BUTTON", "Auto-unmute and force volume to:", wsVisible|wsTabStop|bsAutoCheckBox, 0, 28, 424, 238, 22, hwnd, idChkForceVol, a.fontNormal)
-	a.ctl[idEditVolPct] = a.createChild("EDIT", "100", wsVisible|wsTabStop|wsBorder|esNumber|esRight, wsExClientEdge, 272, 422, 56, 24, hwnd, idEditVolPct, a.fontNormal)
-	a.createChild("STATIC", "%", wsVisible|ssLeft, 0, 334, 425, 20, 20, hwnd, 0, a.fontNormal)
+	a.ctl[idChkForceVol] = a.createChild("BUTTON", "Auto-unmute and force volume to:", wsVisible|wsTabStop|bsAutoCheckBox, 0, 28, 458, 238, 22, hwnd, idChkForceVol, a.fontNormal)
+	a.ctl[idEditVolPct] = a.createChild("EDIT", "100", wsVisible|wsTabStop|wsBorder|esNumber|esRight, wsExClientEdge, 272, 456, 56, 24, hwnd, idEditVolPct, a.fontNormal)
+	a.createChild("STATIC", "%", wsVisible|ssLeft, 0, 334, 459, 20, 20, hwnd, 0, a.fontNormal)
 
-	a.ctl[idChkRestoreVol] = a.createChild("BUTTON", "Restore previous volume && mute state after alarm stops", wsVisible|wsTabStop|bsAutoCheckBox, 0, 28, 452, 430, 22, hwnd, idChkRestoreVol, a.fontNormal)
-	a.ctl[idChkStartBoot] = a.createChild("BUTTON", "Start automatically on Windows boot", wsVisible|wsTabStop|bsAutoCheckBox, 0, 28, 478, 236, 22, hwnd, idChkStartBoot, a.fontNormal)
-	a.ctl[idChkArmed] = a.createChild("BUTTON", "Armed (enable monitoring)", wsVisible|wsTabStop|bsAutoCheckBox, 0, 272, 478, 200, 22, hwnd, idChkArmed, a.fontNormal)
+	a.ctl[idChkRestoreVol] = a.createChild("BUTTON", "Restore previous volume && mute state after alarm stops", wsVisible|wsTabStop|bsAutoCheckBox, 0, 28, 486, 430, 22, hwnd, idChkRestoreVol, a.fontNormal)
+	a.ctl[idChkStartBoot] = a.createChild("BUTTON", "Start automatically on Windows boot", wsVisible|wsTabStop|bsAutoCheckBox, 0, 28, 512, 236, 22, hwnd, idChkStartBoot, a.fontNormal)
+	a.ctl[idChkArmed] = a.createChild("BUTTON", "Armed (enable monitoring)", wsVisible|wsTabStop|bsAutoCheckBox, 0, 272, 512, 200, 22, hwnd, idChkArmed, a.fontNormal)
 
 	// Footer Buttons
-	a.ctl[idBtnResetDef] = a.createChild("BUTTON", "Reset Defaults", wsVisible|wsTabStop|bsPushButton, 0, 14, 522, 118, 32, hwnd, idBtnResetDef, a.fontNormal)
-	a.ctl[idBtnApply] = a.createChild("BUTTON", "Apply", wsVisible|wsTabStop|bsPushButton, 0, 274, 522, 98, 32, hwnd, idBtnApply, a.fontNormal)
-	a.ctl[idBtnSaveClose] = a.createChild("BUTTON", "Save && Close", wsVisible|wsTabStop|bsDefPushButton, 0, 380, 522, 110, 32, hwnd, idBtnSaveClose, a.fontBold)
+	a.ctl[idBtnResetDef] = a.createChild("BUTTON", "Reset Defaults", wsVisible|wsTabStop|bsPushButton, 0, 14, 556, 118, 32, hwnd, idBtnResetDef, a.fontNormal)
+	a.ctl[idBtnApply] = a.createChild("BUTTON", "Apply", wsVisible|wsTabStop|bsPushButton, 0, 274, 556, 98, 32, hwnd, idBtnApply, a.fontNormal)
+	a.ctl[idBtnSaveClose] = a.createChild("BUTTON", "Save && Close", wsVisible|wsTabStop|bsDefPushButton, 0, 380, 556, 110, 32, hwnd, idBtnSaveClose, a.fontBold)
 }
 
 func (a *App) loadConfigIntoSettingsUI(cfg Config) {
@@ -833,6 +840,36 @@ func (a *App) loadConfigIntoSettingsUI(cfg Config) {
 		}
 	}
 	procSendMessageW.Call(a.ctl[idComboProfile], cbSetCurSel, uintptr(selIdx), 0)
+
+	// Populate live audio output devices every time Settings loads.
+	comboOut := a.ctl[idComboAudioOut]
+	procSendMessageW.Call(comboOut, cbResetContent, 0, 0)
+	a.audioChoices = nil
+
+	_, detectedBuiltin := ResolveAudioOutput(AudioOutputBuiltin)
+	builtinLabel := "Built-in Windows Speakers (Auto)"
+	if detectedBuiltin != "" {
+		builtinLabel = fmt.Sprintf("Built-in Speakers (Auto: %s)", detectedBuiltin)
+	}
+	a.audioChoices = append(a.audioChoices, AudioOutputBuiltin)
+	procSendMessageW.Call(comboOut, cbAddString, 0, uintptr(unsafe.Pointer(utf16Ptr(builtinLabel))))
+
+	a.audioChoices = append(a.audioChoices, AudioOutputDefault)
+	procSendMessageW.Call(comboOut, cbAddString, 0, uintptr(unsafe.Pointer(utf16Ptr("Windows Default Output (Follows Headphones)"))))
+
+	for _, dev := range ListAudioOutputDevices() {
+		a.audioChoices = append(a.audioChoices, dev.Name)
+		procSendMessageW.Call(comboOut, cbAddString, 0, uintptr(unsafe.Pointer(utf16Ptr(dev.Name))))
+	}
+
+	outIdx := 0
+	for i, val := range a.audioChoices {
+		if val == cfg.AudioOutput || (i >= 2 && matchesEndpointName(val, cfg.AudioOutput)) {
+			outIdx = i
+			break
+		}
+	}
+	procSendMessageW.Call(comboOut, cbSetCurSel, uintptr(outIdx), 0)
 
 	setText(a.ctl[idEditCustomWAV], cfg.CustomWAVPath)
 
@@ -867,6 +904,11 @@ func (a *App) readConfigFromSettingsUI() Config {
 	idx := int(int32(sel))
 	if idx >= 0 && idx < len(soundProfiles) {
 		cfg.SoundProfile = soundProfiles[idx].ID
+	}
+	selOut, _, _ := procSendMessageW.Call(a.ctl[idComboAudioOut], cbGetCurSel, 0, 0)
+	outIdx := int(int32(selOut))
+	if outIdx >= 0 && outIdx < len(a.audioChoices) {
+		cfg.AudioOutput = a.audioChoices[outIdx]
 	}
 	cfg.CustomWAVPath = strings.TrimSpace(getText(a.ctl[idEditCustomWAV]))
 

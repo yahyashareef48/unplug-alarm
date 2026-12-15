@@ -131,6 +131,7 @@ const (
 	cbsDropDownList = 0x0003
 	cbAddString     = 0x0143
 	cbGetCurSel     = 0x0147
+	cbResetContent  = 0x014B
 	cbSetCurSel     = 0x014E
 
 	ssLeft   = 0x0000

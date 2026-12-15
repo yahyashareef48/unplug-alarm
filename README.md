@@ -20,6 +20,7 @@ Built in **pure Go + native Win32 API** (zero CGO, zero external dependencies, s
   * Check interval (`min` + `sec`)
   * Unplugged trigger countdown (`min` + `sec`)
   * Hush / Snooze duration (`min` + `sec`)
+  * **Built-in Laptop Speakers by Default (Ignores Headphones):** Automatically routes the alarm + volume override straight to your built-in Windows speakers (e.g., `Realtek Audio`) even when Bluetooth/USB headphones are connected—with an **Audio output** dropdown in Settings to switch to Windows Default or any specific device.
   * **iOS Default Alarm (Radar)**, **iOS Classic Alarm**, and **Android Default Alarm (Cesium)** embedded directly in the `.exe` + **Custom `.wav` file picker** (see [sounds/ATTRIBUTION.md](sounds/ATTRIBUTION.md))
   * Custom fire-alarm pulse cadence (`Pulse ON ms`, `Pulse Gap ms`, `Cycle Pause ms`, `Pulses per cycle`)
   * Auto-unmute, target alarm volume `%`, and automatic volume restore

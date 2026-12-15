@@ -11,6 +11,9 @@ const (
 	SoundIOSAlarm      = "ios_alarm"
 	SoundAndroidCesium = "android_cesium"
 	SoundCustomWAV     = "custom_wav"
+
+	AudioOutputBuiltin = "builtin_speakers"
+	AudioOutputDefault = "windows_default"
 )
 
 type Config struct {
@@ -22,6 +25,7 @@ type Config struct {
 	LowBatteryPercent     int    `json:"low_battery_percent"`
 	SoundProfile          string `json:"sound_profile"`
 	CustomWAVPath         string `json:"custom_wav_path,omitempty"`
+	AudioOutput           string `json:"audio_output"`
 	ForceVolume           bool   `json:"force_volume"`
 	AlarmVolumePercent    int    `json:"alarm_volume_percent"`
 	RestoreVolume         bool   `json:"restore_volume"`
@@ -37,6 +41,7 @@ func DefaultConfig() Config {
 		LowBatteryEnabled:     true,
 		LowBatteryPercent:     20,
 		SoundProfile:          SoundIOSAlarm,
+		AudioOutput:           AudioOutputBuiltin,
 		ForceVolume:           true,
 		AlarmVolumePercent:    100,
 		RestoreVolume:         true,
@@ -75,6 +80,9 @@ func (c *Config) Normalize() {
 	case SoundIOSAlarm, SoundIOSRadar, SoundAndroidCesium, SoundCustomWAV:
 	default:
 		c.SoundProfile = SoundIOSAlarm
+	}
+	if c.AudioOutput == "" {
+		c.AudioOutput = AudioOutputBuiltin
 	}
 
 	if c.AlarmVolumePercent < 1 {
