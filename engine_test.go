@@ -3,6 +3,11 @@ package main
 import (
 	"bytes"
 	"encoding/binary"
+	"image"
+	"image/color"
+	"image/draw"
+	"image/png"
+	"os"
 	"testing"
 	"time"
 )
@@ -156,5 +161,44 @@ func TestPowerAndAudioHardwareAccess(t *testing.T) {
 	// Restore same snapshot to confirm SetStep + SetMute COM vtable calls succeed without changing user volume.
 	if err := RestoreVolumeSnapshot(snap); err != nil {
 		t.Fatalf("RestoreVolumeSnapshot failed: %v", err)
+	}
+}
+
+func TestIconAndTrayCreation(t *testing.T) {
+	icons := CreateIconSet()
+	defer icons.Destroy()
+	for name, h := range map[string]uintptr{
+		"Green":  icons.Green,
+		"Amber":  icons.Amber,
+		"RedA":   icons.RedA,
+		"RedB":   icons.RedB,
+		"Orange": icons.Orange,
+		"Blue":   icons.Blue,
+		"Gray":   icons.Gray,
+	} {
+		if h == 0 {
+			t.Fatalf("CreateIconSet returned 0 for %s", name)
+		}
+	}
+
+	if outPath := os.Getenv("UNPLUG_ICON_PREVIEW"); outPath != "" {
+		pals := []IconPalette{palGreen, palAmber, palRedA, palOrange, palBlue, palGray}
+		sheet := image.NewRGBA(image.Rect(0, 0, len(pals)*148+20, 210))
+		// Windows 11 dark system tray background (#242424)
+		draw.Draw(sheet, sheet.Bounds(), &image.Uniform{color.RGBA{36, 36, 36, 255}}, image.Point{}, draw.Src)
+		for i, p := range pals {
+			big := renderBadgeRGBA(p, 128)
+			draw.Draw(sheet, image.Rect(20+i*148, 16, 20+i*148+128, 144), big, image.Point{}, draw.Over)
+			small := renderBadgeRGBA(p, 32)
+			draw.Draw(sheet, image.Rect(68+i*148, 160, 68+i*148+32, 192), small, image.Point{}, draw.Over)
+		}
+		f, err := os.Create(outPath)
+		if err != nil {
+			t.Fatalf("create preview failed: %v", err)
+		}
+		defer f.Close()
+		if err := png.Encode(f, sheet); err != nil {
+			t.Fatalf("encode preview failed: %v", err)
+		}
 	}
 }
