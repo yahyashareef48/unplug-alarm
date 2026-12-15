@@ -1,8 +1,6 @@
 package main
 
 import (
-	"bytes"
-	"encoding/binary"
 	"image"
 	"image/color"
 	"image/draw"
@@ -121,24 +119,17 @@ func TestPauseUntilPluggedProactiveAndReactive(t *testing.T) {
 	}
 }
 
-func TestSynthesizeAlarmWAV(t *testing.T) {
-	for _, profile := range []string{SoundSoftFireT3, SoundWarmChime, SoundDeepSysWarning} {
+func TestEmbeddedAlarmWAVs(t *testing.T) {
+	for _, profile := range []string{SoundBuildingFireAlarm, SoundSmokeAlarm, SoundSirenFireAlarm} {
 		cfg := DefaultConfig()
 		cfg.SoundProfile = profile
-		wav := SynthesizeAlarmWAV(cfg)
-		if len(wav) < 44 {
-			t.Fatalf("profile %s produced invalid wav length %d", profile, len(wav))
+		wav := GetAlarmWAV(cfg)
+		if !isValidWAV(wav) {
+			t.Fatalf("profile %s produced invalid wav (len=%d)", profile, len(wav))
 		}
-		if !bytes.Equal(wav[0:4], []byte("RIFF")) || !bytes.Equal(wav[8:12], []byte("WAVE")) {
-			t.Fatalf("profile %s missing RIFF/WAVE header", profile)
-		}
-		dataSize := binary.LittleEndian.Uint32(wav[40:44])
-		if int(dataSize) != len(wav)-44 {
-			t.Fatalf("profile %s data size mismatch: header=%d actual=%d", profile, dataSize, len(wav)-44)
-		}
-		// Default NFPA 72 T3 cycle = 3*500 + 2*500 + 1500 = 4000ms -> 44100*4*2 = 352800 bytes.
-		if dataSize != 352800 {
-			t.Fatalf("profile %s expected 352800 PCM bytes for 4s T3 cycle, got %d", profile, dataSize)
+		dur := EstimateWAVDurationMs(wav)
+		if dur < 3000 || dur > 8000 {
+			t.Fatalf("profile %s unexpected duration %dms", profile, dur)
 		}
 	}
 }
