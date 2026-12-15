@@ -120,7 +120,7 @@ func TestPauseUntilPluggedProactiveAndReactive(t *testing.T) {
 }
 
 func TestEmbeddedAlarmWAVs(t *testing.T) {
-	for _, profile := range []string{SoundIOSRadar, SoundAndroidCesium} {
+	for _, profile := range []string{SoundIOSRadar, SoundIOSAlarm, SoundAndroidCesium} {
 		cfg := DefaultConfig()
 		cfg.SoundProfile = profile
 		wav := GetAlarmWAV(cfg)

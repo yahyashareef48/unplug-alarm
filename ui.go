@@ -73,6 +73,7 @@ var soundProfiles = []struct {
 	Label string
 }{
 	{SoundIOSRadar, "iOS Default Alarm (Radar)"},
+	{SoundIOSAlarm, "iOS Classic Alarm"},
 	{SoundAndroidCesium, "Android Default Alarm (Cesium)"},
 	{SoundCustomWAV, "Custom .wav Audio File"},
 }

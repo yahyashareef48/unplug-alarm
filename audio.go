@@ -17,6 +17,9 @@ import (
 //go:embed sounds/ios_default_radar.wav
 var wavIOSRadar []byte
 
+//go:embed sounds/ios_classic_alarm.wav
+var wavIOSAlarm []byte
+
 //go:embed sounds/android_default_cesium.wav
 var wavAndroidCesium []byte
 
@@ -51,6 +54,8 @@ func isValidWAV(data []byte) bool {
 func GetAlarmWAV(cfg Config) []byte {
 	cfg.Normalize()
 	switch cfg.SoundProfile {
+	case SoundIOSAlarm:
+		return wavIOSAlarm
 	case SoundAndroidCesium:
 		return wavAndroidCesium
 	case SoundCustomWAV:

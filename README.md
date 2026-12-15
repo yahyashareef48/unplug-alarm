@@ -20,7 +20,7 @@ Built in **pure Go + native Win32 API** (zero CGO, zero external dependencies, s
   * Check interval (`min` + `sec`)
   * Unplugged trigger countdown (`min` + `sec`)
   * Hush / Snooze duration (`min` + `sec`)
-  * **iOS Default Alarm (Radar)** and **Android Default Alarm (Cesium)** embedded directly in the `.exe` + **Custom `.wav` file picker** (see [sounds/ATTRIBUTION.md](sounds/ATTRIBUTION.md))
+  * **iOS Default Alarm (Radar)**, **iOS Classic Alarm**, and **Android Default Alarm (Cesium)** embedded directly in the `.exe` + **Custom `.wav` file picker** (see [sounds/ATTRIBUTION.md](sounds/ATTRIBUTION.md))
   * Custom fire-alarm pulse cadence (`Pulse ON ms`, `Pulse Gap ms`, `Cycle Pause ms`, `Pulses per cycle`)
   * Auto-unmute, target alarm volume `%`, and automatic volume restore
   * Built-in **Test Alarm** button

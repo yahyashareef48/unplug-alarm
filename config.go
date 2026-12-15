@@ -8,6 +8,7 @@ import (
 
 const (
 	SoundIOSRadar      = "ios_radar"
+	SoundIOSAlarm      = "ios_alarm"
 	SoundAndroidCesium = "android_cesium"
 	SoundCustomWAV     = "custom_wav"
 )
@@ -60,7 +61,7 @@ func (c *Config) Normalize() {
 	}
 
 	switch c.SoundProfile {
-	case SoundIOSRadar, SoundAndroidCesium, SoundCustomWAV:
+	case SoundIOSRadar, SoundIOSAlarm, SoundAndroidCesium, SoundCustomWAV:
 	default:
 		c.SoundProfile = SoundIOSRadar
 	}
