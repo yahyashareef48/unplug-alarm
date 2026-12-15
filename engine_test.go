@@ -120,7 +120,7 @@ func TestPauseUntilPluggedProactiveAndReactive(t *testing.T) {
 }
 
 func TestEmbeddedAlarmWAVs(t *testing.T) {
-	for _, profile := range []string{SoundBuildingFireAlarm, SoundSmokeAlarm, SoundSirenFireAlarm} {
+	for _, profile := range []string{SoundPhoneDigital, SoundPhonePulse, SoundPhoneChime, SoundPhoneMelody} {
 		cfg := DefaultConfig()
 		cfg.SoundProfile = profile
 		wav := GetAlarmWAV(cfg)
@@ -128,7 +128,7 @@ func TestEmbeddedAlarmWAVs(t *testing.T) {
 			t.Fatalf("profile %s produced invalid wav (len=%d)", profile, len(wav))
 		}
 		dur := EstimateWAVDurationMs(wav)
-		if dur < 3000 || dur > 8000 {
+		if dur < 1500 || dur > 9000 {
 			t.Fatalf("profile %s unexpected duration %dms", profile, dur)
 		}
 	}

@@ -20,7 +20,7 @@ Built in **pure Go + native Win32 API** (zero CGO, zero external dependencies, s
   * Check interval (`min` + `sec`)
   * Unplugged trigger countdown (`min` + `sec`)
   * Hush / Snooze duration (`min` + `sec`)
-  * 3 **real recorded fire alarm sounds** embedded directly in the `.exe` (`Real Building Fire Alarm`, `Real Smoke Detector Fire Alarm`, `Real Building Fire Alarm Siren`) + **Custom `.wav` file picker** (see [sounds/ATTRIBUTION.md](sounds/ATTRIBUTION.md))
+  * 4 **studio smartphone alarm sounds** embedded directly in the `.exe` (`Crisp Digital / Radar Style`, `Classic Wake Pulse`, `Soft Chime`, `Bright Melody`) + **Custom `.wav` file picker** (see [sounds/ATTRIBUTION.md](sounds/ATTRIBUTION.md))
   * Custom fire-alarm pulse cadence (`Pulse ON ms`, `Pulse Gap ms`, `Cycle Pause ms`, `Pulses per cycle`)
   * Auto-unmute, target alarm volume `%`, and automatic volume restore
   * Built-in **Test Alarm** button

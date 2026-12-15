@@ -1,15 +1,8 @@
 # Sound Attributions
 
-All embedded real-world fire alarm recordings are sourced from Wikimedia Commons under open licenses:
+All embedded smartphone alarm tones are sourced from the **Android Open Source Project (AOSP)** (`platform/frameworks/base/data/sounds/alarms/ogg`) under the **Apache License 2.0**:
 
-1. **`building_fire_alarm.wav`**
-   - Source: `File:WWS_Firealarm.ogg` (Museum of Work, Norrköping, Sweden) — Wikimedia Commons
-   - License: CC BY 4.0 (trimmed and loudness-normalized)
-
-2. **`smoke_alarm.wav`**
-   - Source: `File:Smoke_alarm.ogg` — Wikimedia Commons
-   - License: Public Domain (trimmed and loudness-normalized)
-
-3. **`siren_fire_alarm.wav`**
-   - Source: `File:Activated_fire_alarm_(sound).ogg` — Wikimedia Commons
-   - License: CC BY-SA 3.0 AU (trimmed and loudness-normalized)
+1. **`phone_digital.wav`** — `Oxygen.ogg` (AOSP, Apache 2.0)
+2. **`phone_pulse.wav`** — `Barium.ogg` (AOSP, Apache 2.0)
+3. **`phone_chime.wav`** — `Argon.ogg` (AOSP, Apache 2.0)
+4. **`phone_melody.wav`** — `Platinum.ogg` (AOSP, Apache 2.0)

@@ -72,9 +72,10 @@ var soundProfiles = []struct {
 	ID    string
 	Label string
 }{
-	{SoundBuildingFireAlarm, "Real Building Fire Alarm (Two-Tone)"},
-	{SoundSmokeAlarm, "Real Smoke Detector Fire Alarm"},
-	{SoundSirenFireAlarm, "Real Building Fire Alarm Siren"},
+	{SoundPhoneDigital, "Phone Alarm - Crisp Digital (Radar Style)"},
+	{SoundPhonePulse, "Phone Alarm - Classic Wake Pulse"},
+	{SoundPhoneChime, "Phone Alarm - Soft Chime (Calm)"},
+	{SoundPhoneMelody, "Phone Alarm - Bright Melody"},
 	{SoundCustomWAV, "Custom .wav Audio File"},
 }
 
@@ -769,8 +770,8 @@ func (a *App) createSettingsWindow() {
 	a.ctl[idEditHushSec] = a.createChild("EDIT", "0", wsVisible|wsTabStop|wsBorder|esNumber|esRight, wsExClientEdge, 360, 215, 58, 24, hwnd, idEditHushSec, a.fontNormal)
 	a.createChild("STATIC", "sec", wsVisible|ssLeft, 0, 424, 218, 30, 20, hwnd, 0, a.fontNormal)
 
-	// Section 3: Fire Alarm Sound
-	a.createChild("BUTTON", "Fire Alarm Sound (Real Recordings + Custom WAV)", wsVisible|bsGroupBox, 0, 14, 262, 476, 98, hwnd, 0, a.fontBold)
+	// Section 3: Alarm Sound
+	a.createChild("BUTTON", "Alarm Sound (Phone Alarms + Custom WAV)", wsVisible|bsGroupBox, 0, 14, 262, 476, 98, hwnd, 0, a.fontBold)
 
 	a.createChild("STATIC", "Alarm sound:", wsVisible|ssLeft, 0, 28, 289, 100, 20, hwnd, 0, a.fontNormal)
 	combo := a.createChild("COMBOBOX", "", wsVisible|wsTabStop|cbsDropDownList, 0, 136, 285, 336, 160, hwnd, idComboProfile, a.fontNormal)

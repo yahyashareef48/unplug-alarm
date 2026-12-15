@@ -7,10 +7,11 @@ import (
 )
 
 const (
-	SoundBuildingFireAlarm = "building_fire_alarm"
-	SoundSmokeAlarm        = "smoke_alarm"
-	SoundSirenFireAlarm    = "siren_fire_alarm"
-	SoundCustomWAV         = "custom_wav"
+	SoundPhoneDigital = "phone_digital"
+	SoundPhonePulse   = "phone_pulse"
+	SoundPhoneChime   = "phone_chime"
+	SoundPhoneMelody  = "phone_melody"
+	SoundCustomWAV    = "custom_wav"
 )
 
 type Config struct {
@@ -32,7 +33,7 @@ func DefaultConfig() Config {
 		CheckIntervalSec:      5 * 60,  // 5 minutes
 		UnpluggedThresholdSec: 15 * 60, // 15 minutes
 		HushDurationSec:       10 * 60, // 10 minutes
-		SoundProfile:          SoundBuildingFireAlarm,
+		SoundProfile:          SoundPhoneDigital,
 		ForceVolume:           true,
 		AlarmVolumePercent:    100,
 		RestoreVolume:         true,
@@ -61,9 +62,9 @@ func (c *Config) Normalize() {
 	}
 
 	switch c.SoundProfile {
-	case SoundBuildingFireAlarm, SoundSmokeAlarm, SoundSirenFireAlarm, SoundCustomWAV:
+	case SoundPhoneDigital, SoundPhonePulse, SoundPhoneChime, SoundPhoneMelody, SoundCustomWAV:
 	default:
-		c.SoundProfile = SoundBuildingFireAlarm
+		c.SoundProfile = SoundPhoneDigital
 	}
 
 	if c.AlarmVolumePercent < 1 {

@@ -11,17 +11,20 @@ import (
 	"unsafe"
 )
 
-// Real fire alarm recordings embedded directly into the standalone binary.
-// See sounds/ATTRIBUTION.md for Wikimedia Commons source & license details.
+// Studio-mastered smartphone alarm tones embedded directly into the standalone binary.
+// See sounds/ATTRIBUTION.md for AOSP Apache 2.0 attribution.
 
-//go:embed sounds/building_fire_alarm.wav
-var wavBuildingFireAlarm []byte
+//go:embed sounds/phone_digital.wav
+var wavPhoneDigital []byte
 
-//go:embed sounds/smoke_alarm.wav
-var wavSmokeAlarm []byte
+//go:embed sounds/phone_pulse.wav
+var wavPhonePulse []byte
 
-//go:embed sounds/siren_fire_alarm.wav
-var wavSirenFireAlarm []byte
+//go:embed sounds/phone_chime.wav
+var wavPhoneChime []byte
+
+//go:embed sounds/phone_melody.wav
+var wavPhoneMelody []byte
 
 var (
 	modWinmm      = syscall.NewLazyDLL("winmm.dll")
@@ -50,30 +53,32 @@ func isValidWAV(data []byte) bool {
 	return len(data) >= 44 && bytes.Equal(data[0:4], []byte("RIFF")) && bytes.Equal(data[8:12], []byte("WAVE"))
 }
 
-// GetAlarmWAV returns the embedded real fire-alarm WAV (or validated custom WAV file).
+// GetAlarmWAV returns the embedded smartphone alarm WAV (or validated custom WAV file).
 func GetAlarmWAV(cfg Config) []byte {
 	cfg.Normalize()
 	switch cfg.SoundProfile {
-	case SoundSmokeAlarm:
-		return wavSmokeAlarm
-	case SoundSirenFireAlarm:
-		return wavSirenFireAlarm
+	case SoundPhonePulse:
+		return wavPhonePulse
+	case SoundPhoneChime:
+		return wavPhoneChime
+	case SoundPhoneMelody:
+		return wavPhoneMelody
 	case SoundCustomWAV:
 		if p := strings.TrimSpace(cfg.CustomWAVPath); p != "" {
 			if data, err := os.ReadFile(p); err == nil && isValidWAV(data) {
 				return data
 			}
 		}
-		return wavBuildingFireAlarm
+		return wavPhoneDigital
 	default:
-		return wavBuildingFireAlarm
+		return wavPhoneDigital
 	}
 }
 
 // EstimateWAVDurationMs reads the RIFF/WAVE header chunks to estimate playback duration in milliseconds.
 func EstimateWAVDurationMs(data []byte) int {
 	if !isValidWAV(data) {
-		return 5000
+		return 4000
 	}
 	var byteRate uint32
 	var dataSize uint32
@@ -94,7 +99,7 @@ func EstimateWAVDurationMs(data []byte) int {
 		offset = bodyStart + advance
 	}
 	if byteRate == 0 || dataSize == 0 {
-		return 5000
+		return 4000
 	}
 	ms := int(uint64(dataSize) * 1000 / uint64(byteRate))
 	if ms < 500 {
