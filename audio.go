@@ -11,23 +11,14 @@ import (
 	"unsafe"
 )
 
-// Studio-mastered smartphone alarm tones embedded directly into the standalone binary.
-// See sounds/ATTRIBUTION.md for AOSP Apache 2.0 attribution.
+// Default iOS and Android alarm tones embedded directly into the standalone binary.
+// See sounds/ATTRIBUTION.md for source details.
 
-//go:embed sounds/phone_radar.wav
-var wavPhoneRadar []byte
+//go:embed sounds/ios_default_radar.wav
+var wavIOSRadar []byte
 
-//go:embed sounds/phone_digital.wav
-var wavPhoneDigital []byte
-
-//go:embed sounds/phone_pulse.wav
-var wavPhonePulse []byte
-
-//go:embed sounds/phone_chime.wav
-var wavPhoneChime []byte
-
-//go:embed sounds/phone_melody.wav
-var wavPhoneMelody []byte
+//go:embed sounds/android_default_cesium.wav
+var wavAndroidCesium []byte
 
 var (
 	modWinmm      = syscall.NewLazyDLL("winmm.dll")
@@ -56,27 +47,21 @@ func isValidWAV(data []byte) bool {
 	return len(data) >= 44 && bytes.Equal(data[0:4], []byte("RIFF")) && bytes.Equal(data[8:12], []byte("WAVE"))
 }
 
-// GetAlarmWAV returns the embedded smartphone alarm WAV (or validated custom WAV file).
+// GetAlarmWAV returns the embedded default alarm WAV (or validated custom WAV file).
 func GetAlarmWAV(cfg Config) []byte {
 	cfg.Normalize()
 	switch cfg.SoundProfile {
-	case SoundPhoneDigital:
-		return wavPhoneDigital
-	case SoundPhonePulse:
-		return wavPhonePulse
-	case SoundPhoneChime:
-		return wavPhoneChime
-	case SoundPhoneMelody:
-		return wavPhoneMelody
+	case SoundAndroidCesium:
+		return wavAndroidCesium
 	case SoundCustomWAV:
 		if p := strings.TrimSpace(cfg.CustomWAVPath); p != "" {
 			if data, err := os.ReadFile(p); err == nil && isValidWAV(data) {
 				return data
 			}
 		}
-		return wavPhoneRadar
+		return wavIOSRadar
 	default:
-		return wavPhoneRadar
+		return wavIOSRadar
 	}
 }
 

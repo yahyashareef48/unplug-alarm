@@ -72,11 +72,8 @@ var soundProfiles = []struct {
 	ID    string
 	Label string
 }{
-	{SoundPhoneRadar, "Phone Alarm - Classic Radar (Default)"},
-	{SoundPhoneDigital, "Phone Alarm - Crisp Digital"},
-	{SoundPhonePulse, "Phone Alarm - Classic Wake Pulse"},
-	{SoundPhoneChime, "Phone Alarm - Soft Chime (Calm)"},
-	{SoundPhoneMelody, "Phone Alarm - Bright Melody"},
+	{SoundIOSRadar, "iOS Default Alarm (Radar)"},
+	{SoundAndroidCesium, "Android Default Alarm (Cesium)"},
 	{SoundCustomWAV, "Custom .wav Audio File"},
 }
 

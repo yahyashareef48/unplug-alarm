@@ -35,8 +35,12 @@ Write-Host "Starting UnplugAlarm in background (system tray)..." -ForegroundColo
 # Launch through Explorer so the tray app runs detached in the desktop session (survives terminal/job exit).
 Start-Process -FilePath "explorer.exe" -ArgumentList "`"$TargetExe`""
 
-Start-Sleep -Milliseconds 1200
-$proc = Get-Process -Name "UnplugAlarm" -ErrorAction SilentlyContinue
+$proc = $null
+for ($i = 0; $i -lt 15; $i++) {
+    Start-Sleep -Milliseconds 300
+    $proc = Get-Process -Name "UnplugAlarm" -ErrorAction SilentlyContinue
+    if ($proc) { break }
+}
 if ($proc) {
     $memMB = [math]::Round($proc.WorkingSet64 / 1MB, 2)
     Write-Host "UnplugAlarm is running (PID: $($proc.Id), RAM: $memMB MB)." -ForegroundColor Green

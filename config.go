@@ -7,12 +7,9 @@ import (
 )
 
 const (
-	SoundPhoneRadar   = "phone_radar"
-	SoundPhoneDigital = "phone_digital"
-	SoundPhonePulse   = "phone_pulse"
-	SoundPhoneChime   = "phone_chime"
-	SoundPhoneMelody  = "phone_melody"
-	SoundCustomWAV    = "custom_wav"
+	SoundIOSRadar      = "ios_radar"
+	SoundAndroidCesium = "android_cesium"
+	SoundCustomWAV     = "custom_wav"
 )
 
 type Config struct {
@@ -34,7 +31,7 @@ func DefaultConfig() Config {
 		CheckIntervalSec:      5 * 60,  // 5 minutes
 		UnpluggedThresholdSec: 15 * 60, // 15 minutes
 		HushDurationSec:       10 * 60, // 10 minutes
-		SoundProfile:          SoundPhoneRadar,
+		SoundProfile:          SoundIOSRadar,
 		ForceVolume:           true,
 		AlarmVolumePercent:    100,
 		RestoreVolume:         true,
@@ -63,9 +60,9 @@ func (c *Config) Normalize() {
 	}
 
 	switch c.SoundProfile {
-	case SoundPhoneRadar, SoundPhoneDigital, SoundPhonePulse, SoundPhoneChime, SoundPhoneMelody, SoundCustomWAV:
+	case SoundIOSRadar, SoundAndroidCesium, SoundCustomWAV:
 	default:
-		c.SoundProfile = SoundPhoneRadar
+		c.SoundProfile = SoundIOSRadar
 	}
 
 	if c.AlarmVolumePercent < 1 {
