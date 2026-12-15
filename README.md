@@ -30,13 +30,20 @@ Built in **pure Go + native Win32 API** (zero CGO, zero external dependencies, s
 
 ---
 
-## Build & Install (Windows)
+## Download & Install (Windows — No Go Required)
 
-Requires Go 1.21+ on Windows.
+Every push to `main` automatically builds and publishes the installer on GitHub Releases:
+
+1. Go to [**Releases → Latest**](https://github.com/yahyashareef48/unplug-alarm/releases/latest).
+2. Download **`UnplugAlarm-windows-amd64.zip`**, extract it, and double-click **`Install-UnplugAlarm.bat`** (or download standalone **`UnplugAlarm.exe`** directly).
+
+## Build from Source (Windows)
+
+Requires Go 1.23+ on Windows.
 
 ```powershell
 # Build, install to %LOCALAPPDATA%\UnplugAlarm\UnplugAlarm.exe, and start in system tray
-.\install.ps1
+.\install.ps1 -Rebuild
 ```
 
 To build manually:

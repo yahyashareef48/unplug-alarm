@@ -1,18 +1,34 @@
+param(
+    [switch]$Rebuild
+)
+
 $ErrorActionPreference = "Stop"
 
 $InstallDir = Join-Path $env:LOCALAPPDATA "UnplugAlarm"
 $TargetExe  = Join-Path $InstallDir "UnplugAlarm.exe"
+$LocalExe   = Join-Path $PSScriptRoot "UnplugAlarm.exe"
+$BuiltHere  = $false
 
-Write-Host "Building UnplugAlarm.exe..." -ForegroundColor Cyan
-go build -ldflags="-H=windowsgui -s -w" -o (Join-Path $PSScriptRoot "UnplugAlarm.exe") $PSScriptRoot
+if ($Rebuild -or -not (Test-Path $LocalExe)) {
+    if (-not (Get-Command go -ErrorAction SilentlyContinue)) {
+        Write-Error "Pre-built UnplugAlarm.exe not found next to install.ps1 and Go is not installed. Download the latest release zip from GitHub Releases."
+    }
+    Write-Host "Building UnplugAlarm.exe from source..." -ForegroundColor Cyan
+    go build -ldflags="-H=windowsgui -s -w" -o $LocalExe $PSScriptRoot
+    $BuiltHere = $true
+} else {
+    Write-Host "Using pre-built UnplugAlarm.exe..." -ForegroundColor Cyan
+}
 
 # Stop any running instance cleanly before replacing binary
 Get-Process -Name "UnplugAlarm" -ErrorAction SilentlyContinue | Stop-Process -Force
 Start-Sleep -Milliseconds 300
 
 New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
-Copy-Item -Path (Join-Path $PSScriptRoot "UnplugAlarm.exe") -Destination $TargetExe -Force
-Remove-Item -Path (Join-Path $PSScriptRoot "UnplugAlarm.exe") -Force
+Copy-Item -Path $LocalExe -Destination $TargetExe -Force
+if ($BuiltHere) {
+    Remove-Item -Path $LocalExe -Force
+}
 
 Write-Host "Installed to $TargetExe" -ForegroundColor Green
 Write-Host "Starting UnplugAlarm in background (system tray)..." -ForegroundColor Cyan

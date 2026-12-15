@@ -1,0 +1,87 @@
+name: Build and Release Windows Installer
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.23'
+
+      - name: Vet and run tests
+        shell: pwsh
+        run: |
+          go vet ./...
+          go test -v -run "TestFireAlarmLifecycle|TestPauseUntilPluggedProactiveAndReactive|TestSynthesizeAlarmWAV|TestIconAndTrayCreation" ./...
+
+      - name: Build UnplugAlarm.exe (windows/amd64)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path dist -Force | Out-Null
+          $env:GOOS = "windows"
+          $env:GOARCH = "amd64"
+          $env:CGO_ENABLED = "0"
+          go build -trimpath -ldflags="-H=windowsgui -s -w" -o dist/UnplugAlarm.exe .
+
+      - name: Package installer bundle
+        shell: pwsh
+        run: |
+          $stage = "dist/bundle"
+          New-Item -ItemType Directory -Path $stage -Force | Out-Null
+          Copy-Item dist/UnplugAlarm.exe $stage/
+          Copy-Item install.ps1 $stage/
+          Copy-Item Install-UnplugAlarm.bat $stage/
+          Copy-Item uninstall.ps1 $stage/
+          Copy-Item README.md $stage/
+          Compress-Archive -Path "$stage/*" -DestinationPath dist/UnplugAlarm-windows-amd64.zip -Force
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: UnplugAlarm-windows-amd64
+          path: |
+            dist/UnplugAlarm.exe
+            dist/UnplugAlarm-windows-amd64.zip
+
+      - name: Publish GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $isTag = "${{ github.ref_type }}" -eq "tag"
+          $tag = if ($isTag) { "${{ github.ref_name }}" } else { "latest" }
+          $title = if ($isTag) { "UnplugAlarm ${{ github.ref_name }}" } else { "UnplugAlarm (Latest Build)" }
+          $notes = @"
+          Automated Windows build from commit ``${{ github.sha }}``.
+
+          ### Download & Install (No Go Required)
+          1. Download **UnplugAlarm-windows-amd64.zip**, extract it, and double-click **Install-UnplugAlarm.bat** (installs to ``%LOCALAPPDATA%\UnplugAlarm\UnplugAlarm.exe``, enables auto-start on boot, and starts in the system tray).
+          2. Or download standalone **UnplugAlarm.exe** directly and run it anywhere.
+          "@
+
+          if ($tag -eq "latest") {
+            $exists = gh release view latest --json tagName 2>$null
+            if ($LASTEXITCODE -eq 0 -and $exists) {
+              gh release delete latest --yes --cleanup-tag
+            }
+          }
+          gh release create $tag `
+            dist/UnplugAlarm-windows-amd64.zip `
+            dist/UnplugAlarm.exe `
+            --title "$title" `
+            --notes "$notes" `
+            --latest
