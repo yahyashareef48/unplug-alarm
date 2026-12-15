@@ -14,6 +14,9 @@ import (
 // Studio-mastered smartphone alarm tones embedded directly into the standalone binary.
 // See sounds/ATTRIBUTION.md for AOSP Apache 2.0 attribution.
 
+//go:embed sounds/phone_radar.wav
+var wavPhoneRadar []byte
+
 //go:embed sounds/phone_digital.wav
 var wavPhoneDigital []byte
 
@@ -57,6 +60,8 @@ func isValidWAV(data []byte) bool {
 func GetAlarmWAV(cfg Config) []byte {
 	cfg.Normalize()
 	switch cfg.SoundProfile {
+	case SoundPhoneDigital:
+		return wavPhoneDigital
 	case SoundPhonePulse:
 		return wavPhonePulse
 	case SoundPhoneChime:
@@ -69,9 +74,9 @@ func GetAlarmWAV(cfg Config) []byte {
 				return data
 			}
 		}
-		return wavPhoneDigital
+		return wavPhoneRadar
 	default:
-		return wavPhoneDigital
+		return wavPhoneRadar
 	}
 }
 

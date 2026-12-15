@@ -7,6 +7,7 @@ import (
 )
 
 const (
+	SoundPhoneRadar   = "phone_radar"
 	SoundPhoneDigital = "phone_digital"
 	SoundPhonePulse   = "phone_pulse"
 	SoundPhoneChime   = "phone_chime"
@@ -33,7 +34,7 @@ func DefaultConfig() Config {
 		CheckIntervalSec:      5 * 60,  // 5 minutes
 		UnpluggedThresholdSec: 15 * 60, // 15 minutes
 		HushDurationSec:       10 * 60, // 10 minutes
-		SoundProfile:          SoundPhoneDigital,
+		SoundProfile:          SoundPhoneRadar,
 		ForceVolume:           true,
 		AlarmVolumePercent:    100,
 		RestoreVolume:         true,
@@ -62,9 +63,9 @@ func (c *Config) Normalize() {
 	}
 
 	switch c.SoundProfile {
-	case SoundPhoneDigital, SoundPhonePulse, SoundPhoneChime, SoundPhoneMelody, SoundCustomWAV:
+	case SoundPhoneRadar, SoundPhoneDigital, SoundPhonePulse, SoundPhoneChime, SoundPhoneMelody, SoundCustomWAV:
 	default:
-		c.SoundProfile = SoundPhoneDigital
+		c.SoundProfile = SoundPhoneRadar
 	}
 
 	if c.AlarmVolumePercent < 1 {
