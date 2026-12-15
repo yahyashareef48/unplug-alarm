@@ -6,8 +6,11 @@ import (
 )
 
 var (
-	modUser32  = syscall.NewLazyDLL("user32.dll")
-	modShell32 = syscall.NewLazyDLL("shell32.dll")
+	modUser32   = syscall.NewLazyDLL("user32.dll")
+	modShell32  = syscall.NewLazyDLL("shell32.dll")
+	modComdlg32 = syscall.NewLazyDLL("comdlg32.dll")
+
+	procGetOpenFileNameW          = modComdlg32.NewProc("GetOpenFileNameW")
 
 	procRegisterClassExW          = modUser32.NewProc("RegisterClassExW")
 	procCreateWindowExW           = modUser32.NewProc("CreateWindowExW")
@@ -312,4 +315,54 @@ func getModuleHandle() uintptr {
 func loadArrowCursor() uintptr {
 	c, _, _ := procLoadCursorW.Call(0, idcArrow)
 	return c
+}
+
+type openFileNameW struct {
+	LStructSize       uint32
+	HwndOwner         uintptr
+	HInstance         uintptr
+	LpstrFilter       *uint16
+	LpstrCustomFilter *uint16
+	NMaxCustFilter    uint32
+	NFilterIndex      uint32
+	LpstrFile         *uint16
+	NMaxFile          uint32
+	LpstrFileTitle    *uint16
+	NMaxFileTitle     uint32
+	LpstrInitialDir   *uint16
+	LpstrTitle        *uint16
+	Flags             uint32
+	NFileOffset       uint16
+	NFileExtension    uint16
+	LpstrDefExt       *uint16
+	LCustData         uintptr
+	LpfnHook          uintptr
+	LpTemplateName    *uint16
+	PvReserved        unsafe.Pointer
+	DwReserved        uint32
+	FlagsEx           uint32
+}
+
+func browseWAVFile(owner uintptr) (string, bool) {
+	fileBuf := make([]uint16, 1024)
+	filter := append(syscall.StringToUTF16("WAV Audio Files (*.wav)"), 0)
+	filter = append(filter[:len(filter)-1], syscall.StringToUTF16("*.wav")...)
+	filter = append(filter, syscall.StringToUTF16("All Files (*.*)")...)
+	filter = append(filter, syscall.StringToUTF16("*.*")...)
+	filter = append(filter, 0)
+
+	ofn := openFileNameW{
+		LStructSize: uint32(unsafe.Sizeof(openFileNameW{})),
+		HwndOwner:   owner,
+		LpstrFilter: &filter[0],
+		LpstrFile:   &fileBuf[0],
+		NMaxFile:    uint32(len(fileBuf)),
+		LpstrTitle:  utf16Ptr("Select Custom Alarm Sound (.wav)"),
+		Flags:       0x00001000 | 0x00000800 | 0x00000008, // OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR
+	}
+	r, _, _ := procGetOpenFileNameW.Call(uintptr(unsafe.Pointer(&ofn)))
+	if r == 0 {
+		return "", false
+	}
+	return syscall.UTF16ToString(fileBuf), true
 }

@@ -122,7 +122,7 @@ func TestPauseUntilPluggedProactiveAndReactive(t *testing.T) {
 }
 
 func TestSynthesizeAlarmWAV(t *testing.T) {
-	for _, profile := range []string{SoundFireT3Failing, SoundFailingGlitch, SoundClassicT3} {
+	for _, profile := range []string{SoundSoftFireT3, SoundWarmChime, SoundDeepSysWarning} {
 		cfg := DefaultConfig()
 		cfg.SoundProfile = profile
 		wav := SynthesizeAlarmWAV(cfg)

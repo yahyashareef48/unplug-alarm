@@ -7,9 +7,10 @@ import (
 )
 
 const (
-	SoundFireT3Failing = "fire_t3_failing"
-	SoundFailingGlitch = "failing_glitch"
-	SoundClassicT3     = "classic_t3"
+	SoundSoftFireT3     = "soft_fire_t3"
+	SoundWarmChime      = "warm_chime"
+	SoundDeepSysWarning = "deep_sys_warning"
+	SoundCustomWAV      = "custom_wav"
 )
 
 type Config struct {
@@ -18,6 +19,7 @@ type Config struct {
 	UnpluggedThresholdSec int    `json:"unplugged_threshold_sec"`
 	HushDurationSec       int    `json:"hush_duration_sec"`
 	SoundProfile          string `json:"sound_profile"`
+	CustomWAVPath         string `json:"custom_wav_path,omitempty"`
 	PulseOnMs             int    `json:"pulse_on_ms"`
 	PulseOffMs            int    `json:"pulse_off_ms"`
 	CyclePauseMs          int    `json:"cycle_pause_ms"`
@@ -34,7 +36,7 @@ func DefaultConfig() Config {
 		CheckIntervalSec:      5 * 60,  // 5 minutes
 		UnpluggedThresholdSec: 15 * 60, // 15 minutes
 		HushDurationSec:       10 * 60, // 10 minutes
-		SoundProfile:          SoundFireT3Failing,
+		SoundProfile:          SoundSoftFireT3,
 		PulseOnMs:             500,  // NFPA 72 T3: 0.5s ON
 		PulseOffMs:            500,  // NFPA 72 T3: 0.5s OFF
 		CyclePauseMs:          1500, // NFPA 72 T3: 1.5s cycle pause
@@ -67,9 +69,9 @@ func (c *Config) Normalize() {
 	}
 
 	switch c.SoundProfile {
-	case SoundFireT3Failing, SoundFailingGlitch, SoundClassicT3:
+	case SoundSoftFireT3, SoundWarmChime, SoundDeepSysWarning, SoundCustomWAV:
 	default:
-		c.SoundProfile = SoundFireT3Failing
+		c.SoundProfile = SoundSoftFireT3
 	}
 
 	if c.PulseOnMs < 50 {

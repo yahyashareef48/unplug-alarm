@@ -20,7 +20,7 @@ Built in **pure Go + native Win32 API** (zero CGO, zero external dependencies, s
   * Check interval (`min` + `sec`)
   * Unplugged trigger countdown (`min` + `sec`)
   * Hush / Snooze duration (`min` + `sec`)
-  * 3 synthesized in-memory alarm profiles (`Fire Alarm T3 + Failing System`, `Failing Hardware Glitch Siren`, `Classic Piezo Fire Alarm T3`)
+  * 3 warm, low-pass filtered alarm profiles (`Soft Modern Fire Alarm 520 Hz T3`, `Warm Two-Tone Chime Alert`, `Deep System Power Pulse`) + **Custom `.wav` file picker**
   * Custom fire-alarm pulse cadence (`Pulse ON ms`, `Pulse Gap ms`, `Cycle Pause ms`, `Pulses per cycle`)
   * Auto-unmute, target alarm volume `%`, and automatic volume restore
   * Built-in **Test Alarm** button
